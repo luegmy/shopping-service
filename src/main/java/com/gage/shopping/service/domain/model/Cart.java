@@ -1,16 +1,19 @@
 package com.gage.shopping.service.domain.model;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 public record Cart(
+        String cartId,
         String userId,
         List<CartItem> items,
-        double total
+        BigDecimal total
 ) {
 
     public Cart(String userId) {
-        this(userId, new ArrayList<>(), 0.0);
+        this(UUID.randomUUID().toString(), userId, new ArrayList<>(), BigDecimal.ZERO);
     }
 
     public Cart addItem(CartItem newItem) {
@@ -24,14 +27,14 @@ public record Cart(
 
         List<CartItem> updatedItems = getCartItems(newItem);
 
-        return new Cart(userId, updatedItems, calculateTotal(updatedItems));
+        return new Cart(cartId, userId, updatedItems, calculateTotal(updatedItems));
     }
 
     public Cart deleteItem(String productId) {
         List<CartItem> newItems = items().stream()
                 .filter(item -> !item.productId().equals(productId))
                 .toList();
-        return new Cart(userId, newItems, calculateTotal(newItems));
+        return new Cart(cartId, userId, newItems, calculateTotal(newItems));
     }
 
 
@@ -40,7 +43,7 @@ public record Cart(
                 .map(item -> item.productId().equals(productId) ?
                         new CartItem(item.productId(), item.productName(), quantity, item.price()) : item)
                 .toList();
-        return new Cart(userId, newItems, calculateTotal(newItems));
+        return new Cart(cartId, userId, newItems, calculateTotal(newItems));
     }
 
     private List<CartItem> getCartItems(CartItem newItem) {
@@ -63,9 +66,9 @@ public record Cart(
         return updatedItems;
     }
 
-    private Double calculateTotal(List<CartItem> items) {
+    private BigDecimal calculateTotal(List<CartItem> items) {
         return items.stream()
-                .mapToDouble(item -> item.price() * item.quantity())
-                .sum();
+                .map(item -> item.price().multiply(BigDecimal.valueOf(item.quantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }
