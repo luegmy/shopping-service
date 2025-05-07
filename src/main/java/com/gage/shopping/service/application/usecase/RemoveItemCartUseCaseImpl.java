@@ -19,7 +19,7 @@ public class RemoveItemCartUseCaseImpl implements RemoveItemCartUseCase {
     @Override
     public Mono<Cart> removeItem(String userId, String productId) {
         return cartRepositoryPort.getCart(userId)
-                .switchIfEmpty(Mono.error(new CartNotFoundException(ErrorCode.CART_NOT_FOUND, HttpStatus.NOT_FOUND)))
+                .switchIfEmpty(Mono.error(new CartNotFoundException(ErrorCode.CART_NOT_FOUND)))
                 .map(cart -> cart.deleteItem(productId))
                 .flatMap(cart -> cartRepositoryPort.saveCart(userId, cart).thenReturn(cart));
     }

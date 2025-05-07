@@ -10,9 +10,9 @@ public class CartNotFoundException extends RuntimeException{
     private final String code;
     private final HttpStatus status;
 
-    public CartNotFoundException(ErrorCode code, HttpStatus status) {
+    public CartNotFoundException(ErrorCode code) {
         super(code.getMessage());
         this.code = code.getCode();
-        this.status = status;
+        this.status = code.getStatus();
     }
 }

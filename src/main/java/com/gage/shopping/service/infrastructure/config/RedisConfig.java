@@ -15,13 +15,12 @@ public class RedisConfig {
 
     @Bean
     public ReactiveRedisTemplate<String, CartEntity> reactiveCartRedisTemplate(ReactiveRedisConnectionFactory factory) {
+
         Jackson2JsonRedisSerializer<CartEntity> jsonSerializer = new Jackson2JsonRedisSerializer<>(CartEntity.class);
         RedisSerializationContext<String, CartEntity> context = RedisSerializationContext
                 .<String, CartEntity>newSerializationContext(jsonSerializer)
-                .key(StringRedisSerializer.UTF_8) // Serializador para las claves (String en este caso)
-                .value(jsonSerializer) // Serializador para los valores (tu objeto Cart)
-                .hashKey(StringRedisSerializer.UTF_8) // Serializador para las claves hash (String)
-                .hashValue(jsonSerializer) // Serializador para los valores hash (tu objeto Cart)
+                .key(StringRedisSerializer.UTF_8)
+                .value(jsonSerializer)
                 .build();
         return new ReactiveRedisTemplate<>(factory, context);
     }

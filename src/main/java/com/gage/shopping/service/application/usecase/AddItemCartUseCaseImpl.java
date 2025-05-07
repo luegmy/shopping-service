@@ -2,6 +2,7 @@ package com.gage.shopping.service.application.usecase;
 
 import com.gage.shopping.service.domain.model.Cart;
 import com.gage.shopping.service.domain.model.CartItem;
+import com.gage.shopping.service.domain.model.Product;
 import com.gage.shopping.service.domain.port.in.AddItemCartUseCase;
 import com.gage.shopping.service.domain.port.out.CartRepositoryPort;
 import com.gage.shopping.service.domain.port.out.ProductHttpClientPort;
@@ -19,13 +20,25 @@ public class AddItemCartUseCaseImpl implements AddItemCartUseCase {
 
     @Override
     public Mono<Cart> addItem(String userId, String productId, int quantity) {
-        return productHttpClientPort.getProductById(productId)
-                .flatMap(product -> {
-                    CartItem newItem = new CartItem(productId, product.name(), quantity, product.price());
-                    return cartRepositoryPort.getCart(userId)
-                            .defaultIfEmpty(new Cart(userId))
-                            .map(cart -> cart.addItem(newItem))
-                            .flatMap(cart -> cartRepositoryPort.saveCart(userId, cart).thenReturn(cart));
+
+        Mono<Cart> cartMono = getOrCreateCart(userId);
+
+        Mono<CartItem> cartItemMono = productHttpClientPort.getProductById(productId)
+                .map(product -> buildCartItem(product, quantity));
+
+        return Mono.zip(cartMono, cartItemMono)
+                .flatMap(tuple -> {
+                    Cart cart = tuple.getT1().addItem(tuple.getT2());
+                    return cartRepositoryPort.saveCart(userId, cart).thenReturn(cart);
                 });
+    }
+
+    private Mono<Cart> getOrCreateCart(String userId) {
+        return cartRepositoryPort.getCart(userId)
+                .defaultIfEmpty(new Cart(userId));
+    }
+
+    private CartItem buildCartItem(Product product, int quantity) {
+        return new CartItem(product.id(), product.name(), quantity, product.price());
     }
 }

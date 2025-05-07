@@ -1,10 +1,9 @@
 package com.gage.shopping.service.infrastructure.adapter.out.persistence.repository;
 
-import com.gage.shopping.service.domain.mapper.CartMapper;
 import com.gage.shopping.service.domain.model.Cart;
 import com.gage.shopping.service.domain.port.out.CartRepositoryPort;
 import com.gage.shopping.service.infrastructure.adapter.out.persistence.entity.CartEntity;
-import org.springframework.data.redis.core.ReactiveHashOperations;
+import com.gage.shopping.service.infrastructure.adapter.out.persistence.mapper.CartRepositoryMapper;
 import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.data.redis.core.ReactiveValueOperations;
 import org.springframework.stereotype.Repository;
@@ -19,13 +18,14 @@ public class CartRepositoryAdapter implements CartRepositoryPort {
     private static final String CART_KEY_PREFIX = "cart:";
 
     private final ReactiveValueOperations<String, CartEntity> valueOps;
-    private final ReactiveRedisTemplate<String, CartEntity> reactiveRedisTemplate; // Inyecta el template
-    private final CartMapper cartMapper;
+    private final ReactiveRedisTemplate<String, CartEntity> reactiveRedisTemplate;
+    private final CartRepositoryMapper cartMapper;
 
-    public CartRepositoryAdapter(ReactiveRedisTemplate<String, CartEntity> reactiveRedisTemplate, CartMapper cartMapper) {
+    public CartRepositoryAdapter(ReactiveRedisTemplate<String, CartEntity> reactiveRedisTemplate,
+                                 CartRepositoryMapper cartMapper) {
         this.valueOps = reactiveRedisTemplate.opsForValue();
-        this.cartMapper=cartMapper;
-        this.reactiveRedisTemplate= reactiveRedisTemplate;
+        this.cartMapper = cartMapper;
+        this.reactiveRedisTemplate = reactiveRedisTemplate;
     }
 
     @Override
