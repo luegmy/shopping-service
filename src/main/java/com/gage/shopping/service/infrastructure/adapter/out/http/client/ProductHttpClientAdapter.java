@@ -10,9 +10,13 @@ import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
+
+import java.time.Duration;
 
 @Service
 @RequiredArgsConstructor
@@ -29,7 +33,14 @@ public class ProductHttpClientAdapter implements ProductHttpClientPort {
         return productWebClient.get()
                 .uri("/{id}", productId)
                 .retrieve()
+                .onStatus(status -> status.value() == 500,
+                        clientResponse -> Mono.error(new RuntimeException("Error 5xx del servidor"))
+                )
+                .onStatus(status -> status.value() == 504,
+                        clientResponse -> Mono.error(new RuntimeException("Timeout al consultar producto"))
+                )
                 .bodyToMono(ProductDto.class)
+                .timeout(Duration.ofSeconds(10))
                 .map(cartMapper::toModel);
     }
 

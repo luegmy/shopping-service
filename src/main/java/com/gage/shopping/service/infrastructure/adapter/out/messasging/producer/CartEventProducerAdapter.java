@@ -7,7 +7,9 @@ import com.gage.shopping.service.domain.port.out.CartEventProducerPort;
 import com.gage.shopping.service.infrastructure.adapter.out.messasging.mapper.CartProducerMapper;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.kafka.clients.producer.KafkaProducer;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.core.reactive.ReactiveKafkaProducerTemplate;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
@@ -16,7 +18,7 @@ import reactor.core.publisher.Mono;
 @AllArgsConstructor
 public class CartEventProducerAdapter implements CartEventProducerPort {
 
-    private final KafkaTemplate<String, CartEventDTO> kafkaTemplate;
+    private final ReactiveKafkaProducerTemplate<String, CartEventDTO> kafkaTemplate;
     private final CartProducerMapper cartMapper;
     private static final String TOPIC = "cart-checkout";
 

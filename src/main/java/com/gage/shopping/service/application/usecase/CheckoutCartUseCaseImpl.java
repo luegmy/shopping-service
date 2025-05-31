@@ -6,6 +6,7 @@ import com.gage.shopping.service.domain.port.in.CheckoutCartUseCase;
 import com.gage.shopping.service.domain.port.out.CartEventProducerPort;
 import com.gage.shopping.service.domain.port.out.CartRepositoryPort;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
@@ -14,6 +15,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CheckoutCartUseCaseImpl implements CheckoutCartUseCase {
 
     private final CartRepositoryPort cartRepositoryPort;
@@ -22,9 +24,19 @@ public class CheckoutCartUseCaseImpl implements CheckoutCartUseCase {
     @Override
     public Mono<Void> checkoutCart(String userId, Cart cart) {
         return validateCart(cart)
-                .flatMap(validateCart -> cartRepositoryPort.saveCart(userId, validateCart)
-                        .then(cartEventProducerPort.publisherCheckoutCart(mapToEvent(userId, validateCart)))
-                );
+                .flatMap(validatedCart -> cartRepositoryPort.saveCart(userId, validatedCart)
+                        .doOnError(e -> log.error("Error al guardar el carrito para el usuario {}", userId, e))
+                        .thenReturn(validatedCart))
+                .flatMap(validatedCart -> cartEventProducerPort.publisherCheckoutCart(mapToEvent(userId, validatedCart))
+                        .doOnError(e -> log.error("Error al publicar el evento de checkout para el usuario {}", userId, e)))
+                .onErrorResume(IllegalStateException.class, e -> {
+                    log.warn("El carrito del usuario {} está vacío.", userId);
+                    return Mono.error(e);
+                })
+                .onErrorResume(Throwable.class, e -> {
+                    log.error("Error general durante el checkout del carrito del usuario {}", userId, e);
+                    return Mono.error(new RuntimeException("Error al procesar el checkout del carrito."));
+                });
 
     }
 

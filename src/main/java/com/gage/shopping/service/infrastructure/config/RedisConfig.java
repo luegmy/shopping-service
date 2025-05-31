@@ -1,6 +1,5 @@
 package com.gage.shopping.service.infrastructure.config;
 
-import com.gage.shopping.service.domain.model.Cart;
 import com.gage.shopping.service.infrastructure.adapter.out.persistence.entity.CartEntity;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 public record Cart(
         String cartId,
@@ -18,15 +19,9 @@ public record Cart(
 
     public Cart addItem(CartItem newItem) {
 
-        if (newItem.quantity() <= 0) {
-            throw new IllegalArgumentException("La cantidad debe ser mayor a 0");
-        }
-        if (newItem.productId() == null || newItem.productId().isBlank()) {
-            throw new IllegalArgumentException("El ID del producto no puede estar vacío.");
-        }
+        validate(newItem);
 
         List<CartItem> updatedItems = getCartItems(newItem);
-
         return new Cart(cartId, userId, updatedItems, calculateTotal(updatedItems));
     }
 
@@ -40,30 +35,39 @@ public record Cart(
 
     public Cart updateQuantity(String productId, int quantity) {
         List<CartItem> newItems = items().stream()
-                .map(item -> item.productId().equals(productId) ?
-                        new CartItem(item.productId(), item.productName(), quantity, item.price()) : item)
+                .map(item -> item.productId().equals(productId)
+                        ? new CartItem(item.productId(), item.productName(), quantity, item.price())
+                        : item)
                 .toList();
         return new Cart(cartId, userId, newItems, calculateTotal(newItems));
     }
 
+    private void validate(CartItem item) {
+        check(item.quantity() > 0, "La cantidad debe ser mayor a 0");
+        check(item.productId() != null && !item.productId().isBlank(), "El ID del producto no puede estar vacío.");
+    }
+
+    private void check(boolean condition, String message) {
+        if (!condition) throw new IllegalArgumentException(message);
+    }
+
     private List<CartItem> getCartItems(CartItem newItem) {
-        List<CartItem> updatedItems = new ArrayList<>(items());
-        boolean found = false;
 
-        for (int i = 0; i < updatedItems.size(); i++) {
-            CartItem existingItem = updatedItems.get(i);
-            if (existingItem.productId().equals(newItem.productId())) {
-                updatedItems.set(i, new CartItem(existingItem.productId(), existingItem.productName(),
-                        existingItem.quantity() + newItem.quantity(), existingItem.price()));
-                found = true;
-                break;
-            }
-        }
+        boolean exists = items().stream()
+                .anyMatch(item -> item.productId().equals(newItem.productId()));
 
-        if (!found) {
+        List<CartItem> updatedItems = items().stream()
+                .map(item -> item.productId().equals(newItem.productId())
+                                ? new CartItem(item.productId(), item.productName(), item.quantity() + newItem.quantity(), item.price())
+                                : item
+                )
+                .collect(Collectors.toCollection(ArrayList::new));
+
+        if (!exists) {
             updatedItems.add(newItem);
         }
-        return updatedItems;
+
+        return List.copyOf(updatedItems);
     }
 
     private BigDecimal calculateTotal(List<CartItem> items) {
