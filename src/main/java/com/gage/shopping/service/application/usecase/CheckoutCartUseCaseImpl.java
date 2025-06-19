@@ -1,10 +1,13 @@
 package com.gage.shopping.service.application.usecase;
 
 import com.gage.shopping.service.domain.evet.CartCheckoutEvent;
+import com.gage.shopping.service.domain.exception.CartItemNotEmptyException;
+import com.gage.shopping.service.domain.exception.GenericException;
 import com.gage.shopping.service.domain.model.Cart;
-import com.gage.shopping.service.domain.port.in.CheckoutCartUseCase;
-import com.gage.shopping.service.domain.port.out.CartEventProducerPort;
-import com.gage.shopping.service.domain.port.out.CartRepositoryPort;
+import com.gage.shopping.service.application.port.in.CheckoutCartUseCase;
+import com.gage.shopping.service.application.port.out.CartEventProducerPort;
+import com.gage.shopping.service.application.port.out.CartRepositoryPort;
+import com.gage.shopping.service.infrastructure.util.CategoryErrorType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,24 +29,22 @@ public class CheckoutCartUseCaseImpl implements CheckoutCartUseCase {
         return validateCart(cart)
                 .flatMap(validatedCart -> cartRepositoryPort.saveCart(userId, validatedCart)
                         .doOnError(e -> log.error("Error al guardar el carrito para el usuario {}", userId, e))
-                        .thenReturn(validatedCart))
+                        .thenReturn(validatedCart)
+                )
                 .flatMap(validatedCart -> cartEventProducerPort.publisherCheckoutCart(mapToEvent(userId, validatedCart))
-                        .doOnError(e -> log.error("Error al publicar el evento de checkout para el usuario {}", userId, e)))
-                .onErrorResume(IllegalStateException.class, e -> {
-                    log.warn("El carrito del usuario {} está vacío.", userId);
-                    return Mono.error(e);
-                })
-                .onErrorResume(Throwable.class, e -> {
+                        .doOnError(e -> log.error("Error al publicar el evento de checkout para el usuario {}", userId, e))
+                        .thenReturn(cartRepositoryPort.deleteCart(userId))
+                )
+                .onErrorResume(GenericException.class, e -> {
                     log.error("Error general durante el checkout del carrito del usuario {}", userId, e);
-                    return Mono.error(new RuntimeException("Error al procesar el checkout del carrito."));
-                });
-
+                    return Mono.error(e);
+                }).then();
     }
 
     private Mono<Cart> validateCart(Cart cart) {
         return Mono.justOrEmpty(cart)
                 .filter(c -> !c.items().isEmpty())
-                .switchIfEmpty(Mono.error(new IllegalStateException("El carrito está vacío o no existe.")));
+                .switchIfEmpty(Mono.error(new CartItemNotEmptyException(CategoryErrorType.CART_ITEM_NOT_EMPTY)));
     }
 
     private CartCheckoutEvent mapToEvent(String userId, Cart cart) {
