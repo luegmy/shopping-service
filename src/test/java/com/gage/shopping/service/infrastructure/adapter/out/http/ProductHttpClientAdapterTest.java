@@ -15,6 +15,7 @@ import reactor.test.StepVerifier;
 
 import java.math.BigDecimal;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -47,6 +48,7 @@ class ProductHttpClientAdapterTest {
         when(productWebClient.get()).thenReturn(headersUriSpec);
         when(headersUriSpec.uri("/{id}", productId)).thenReturn(headersSpec);
         when(headersSpec.retrieve()).thenReturn(responseSpec);
+        when(responseSpec.onStatus(any(), any())).thenReturn(responseSpec);
         when(responseSpec.bodyToMono(ProductDto.class)).thenReturn(Mono.just(productDto));
         when(cartMapper.toModel(productDto)).thenReturn(product);
 

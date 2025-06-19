@@ -1,7 +1,7 @@
 package com.gage.shopping.service.infrastructure.adapter.out.persistence.repository;
 
 import com.gage.shopping.service.domain.model.Cart;
-import com.gage.shopping.service.domain.port.out.CartRepositoryPort;
+import com.gage.shopping.service.application.port.out.CartRepositoryPort;
 import com.gage.shopping.service.infrastructure.adapter.out.persistence.entity.CartEntity;
 import com.gage.shopping.service.infrastructure.adapter.out.persistence.mapper.CartRepositoryMapper;
 import org.springframework.data.redis.core.ReactiveRedisTemplate;
