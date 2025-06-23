@@ -1,0 +1,77 @@
+spring:
+  application:
+    name: shopping-service
+
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    consumer:
+      group-id: order-service
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+webclient:
+  products:
+    baseUrl: {API_BASEURL}
+    connectionTimeout: {API_CONNECTION_TIMEOUT}
+    responseTimeout: {API_RESPONSE_TIMEOUT}
+    readTimeout: {API_READ_TIMEOUT}
+    writeTimeout: {API_WRITE_TIMEOUT}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      productService:
+        registerHealthIndicator: true
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 2
+        waitDurationInOpenState: 10s
+        slowCallRateThreshold: 50
+        slowCallDurationThreshold: 2s
+        eventConsumerBufferSize: 10
+        record-exceptions:
+          - org.springframework.web.reactive.function.client.WebClientResponseException$NotFound
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+  retry:
+    instances:
+      productService:
+        max-attempts: 2
+        wait-duration: 500ms
+        exponential-backoff:
+          enabled: true
+          multiplier: 2
+          max-wait-duration: 10s
+        retry-exceptions:
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+          - org.springframework.web.reactive.function.client.WebClientRequestException
+          - org.springframework.web.reactive.function.client.WebClientResponseException$ServiceUnavailable
+  timeout:
+    instances:
+      productService:
+        timeout-duration: 5s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+
+wiremock:
+  server:
+    port: 8089

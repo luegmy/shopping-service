@@ -1,0 +1,13 @@
+{
+  "cartId": "9e682e77-629e-4ce5-a2f6-5d848fc584dc",
+  "userId": "user001",
+  "items": [
+    {
+      "productId": "123",
+      "productName" : "product01",
+      "quantity": 2,
+      "price": 109.95
+    }
+  ],
+  "total": 219.90
+}

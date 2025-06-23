@@ -1,0 +1,25 @@
+package com.gage.shopping.service.application.usecase;
+
+import com.gage.shopping.service.domain.exception.CartNotFoundException;
+import com.gage.shopping.service.domain.model.Cart;
+import com.gage.shopping.service.application.port.in.RemoveItemCartUseCase;
+import com.gage.shopping.service.application.port.out.CartRepositoryPort;
+import com.gage.shopping.service.infrastructure.util.CategoryErrorType;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
+
+@Service
+@RequiredArgsConstructor
+public class RemoveItemCartUseCaseImpl implements RemoveItemCartUseCase {
+
+    private final CartRepositoryPort cartRepositoryPort;
+
+    @Override
+    public Mono<Cart> removeItem(String userId, String productId) {
+        return cartRepositoryPort.getCart(userId)
+                .switchIfEmpty(Mono.error(new CartNotFoundException(CategoryErrorType.CART_NOT_FOUND)))
+                .map(cart -> cart.deleteItem(productId))
+                .flatMap(cart -> cartRepositoryPort.saveCart(userId, cart).thenReturn(cart));
+    }
+}
