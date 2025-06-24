@@ -1,84 +1,80 @@
 pipeline {
-    agent any
+    agent { label 'dev' }
 
     environment {
-        IMAGE_NAME = "jneyralo/customer-service:1.0.0"
+        IMAGE_NAME = "jneyralo/shopping-service"
         VERSION = "1.0.0"
         DOCKERHUB_CREDENTIALS = "DOCKER_HUB_CREDENTIALS"
-        BITBUCKET_CREDENTIALS = "BITBUCKET_CREDENTIALS"
+        NEXUS_CREDENTIALS = "NEXUS_CREDENTIALS"
     }
 
     stages {
-        stage('Build') {
-            steps {
-                script {
-                    echo "Clonando el código desde Bitbucket..."
-                }
-                deleteDir()
-                git branch: 'study/GAGE_D001_entrega_continua',
-                        credentialsId: BITBUCKET_CREDENTIALS,
-                        url: 'https://bitbucket.org/luegmy/customer-service.git'
 
+        stage('Detectar tipo de build y rama') {
+            steps {
+                checkout scm
                 script {
-                    echo "Compilando la aplicación y generando el .jar..."
+                    // Detectar nombre de rama manualmente
+                    def branchName = sh(
+                    script: "git branch -r --contains HEAD | grep origin | grep -v HEAD | head -n 1 | sed 's|origin/||' | tr -d ' '" ,
+                    returnStdout: true
+                    ).trim()
+                    env.BRANCH_NAME = branchName
+
+                    if (env.CHANGE_ID) {
+                        echo "🔁 Pull Request desde ${env.CHANGE_BRANCH} hacia ${env.CHANGE_TARGET}"
+                    } else {
+                        echo "✅ Push o merge directo a ${env.BRANCH_NAME}"
+                    }
+
+                    echo "🌿 Rama detectada: ${env.BRANCH_NAME}"
                 }
-                sh 'mvn clean package -DskipTests'
             }
         }
 
-        stage('Deploy') {
+        stage('Compilar la aplicación') {
             steps {
-                script {
-                    echo "Construyendo la imagen Docker..."
+                withCredentials([usernamePassword(credentialsId: NEXUS_CREDENTIALS, usernameVariable: 'NEXUS_USER', passwordVariable: 'NEXUS_PASS')]) {
+                    configFileProvider([configFile(fileId: 'nexus-settings', variable: 'MAVEN_SETTINGS')]) {
+                        script {
+                            echo "Construyendo con la configuración de Maven: ${MAVEN_SETTINGS}"
+                            sh "mvn clean package -s ${MAVEN_SETTINGS}"
+                        }
+                    }
                 }
-                sh 'docker build -t $IMAGE_NAME .'
-
-                script {
-                    echo "Deteniendo instancia anterior (si existe)..."
-                }
-                sh 'docker-compose down || true'
-
-                script {
-                    echo "Levantando servicio en entorno de pruebas..."
-                }
-                sh 'docker-compose up -d --force-recreate'
             }
         }
 
-        stage('Test') {
+        stage('Construir imagen Docker') {
             steps {
                 script {
-                    echo "Ejecutando pruebas sobre el servicio desplegado..."
+                    def dynamicTag = env.CHANGE_ID ? "pr-${env.CHANGE_ID}" : "${env.BRANCH_NAME}-${env.BUILD_NUMBER}"
+                    env.DYNAMIC_TAG = dynamicTag
+
+                    echo "🚧 Construyendo imagen: ${IMAGE_NAME}:${dynamicTag}"
+                    sh "docker build -t ${IMAGE_NAME}:${dynamicTag} ."
+
+                    if (!env.CHANGE_ID && env.BRANCH_NAME == "main") {
+                        sh "docker tag ${IMAGE_NAME}:${dynamicTag} ${IMAGE_NAME}:${VERSION}"
+                        sh "docker tag ${IMAGE_NAME}:${dynamicTag} ${IMAGE_NAME}:latest"
+                    }
                 }
-                sh 'mvn test'
-                sh 'mvn jacoco:report'
             }
         }
 
-        stage('Release') {
-            steps {
-                script {
-                    echo "Subiendo la imagen a Docker Hub..."
-                }
-                withDockerRegistry([credentialsId: DOCKERHUB_CREDENTIALS, url: '']) {
-                    sh "docker push $IMAGE_NAME"
-                }
-            }
-        }
-        stage('Release to Bitbucket') {
+        stage('🔁🔁Push a Docker Hub (solo en main)') {
             when {
-                expression { env.GIT_BRANCH == 'develop' }
+                allOf {
+                    expression { !env.CHANGE_ID }
+                    branch 'main'
+                }
             }
             steps {
-                script {
-                    echo "Creando tag de release en Bitbucket: release-v$VERSION"
-                }
-                withCredentials([usernamePassword(credentialsId: BITBUCKET_CREDENTIALS, usernameVariable: 'GIT_USER', passwordVariable: 'GIT_PASS')]) {
+                withCredentials([usernamePassword(credentialsId: DOCKERHUB_CREDENTIALS, usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
                     sh """
-                        git config --global user.email "luegmy@gmail.com"
-                        git config --global user.name "Jhonny Neyra Lopez"
-                        git tag -a release-v$VERSION -m "Release v$VERSION generado por Jenkins"
-                        git push https://$GIT_USER:$GIT_PASS@bitbucket.org/luegmy/customer-service.git release-v$VERSION
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker push ${IMAGE_NAME}:${DYNAMIC_TAG}
+                        docker push ${IMAGE_NAME}:${VERSION}
                     """
                 }
             }
@@ -87,12 +83,10 @@ pipeline {
 
     post {
         success {
-            echo '¡Despliegue exitoso!'
+            echo '✅ ¡Despliegue exitoso!'
         }
-
         failure {
-            echo '¡Despliegue fallido!'
+            echo '❌ ¡Despliegue fallido!'
         }
     }
 }
-

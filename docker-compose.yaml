@@ -1,15 +1,27 @@
 services:
-  customer-service:
+  shopping-service:
     build: .
-    image: jneyralo/customer-service:1.0.0
-    container_name: app-customer
+    image: jneyralo/shopping-service:1.0.0
+    container_name: app-shopping
     restart: always
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/bd_customer
-      - SPRING_DATASOURCE_USERNAME=root
-      - SPRING_DATASOURCE_PASSWORD=gage2505
+      # Kafka
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - SPRING_KAFKA_CONSUMER_GROUP_ID=order-service
+      - SPRING_KAFKA_CONSUMER_PROPERTIES_SPRING_JSON_TRUSTED_PACKAGES=*
+
+      # Redis
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
+
+      # WebClient - mockeado o real
+      - API_BASEURL=https://dummyjson.com/products
+      - API_CONNECTION_TIMEOUT=3000
+      - API_RESPONSE_TIMEOUT=10000
+      - API_READ_TIMEOUT=10
+      - API_WRITE_TIMEOUT=3
     ports:
-      - "8082:8082"
+      - "8085:8085"
     networks:
       - mi_red_compartida
 
