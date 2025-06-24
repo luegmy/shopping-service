@@ -1,0 +1,19 @@
+services:
+  customer-service:
+    build: .
+    image: jneyralo/customer-service:1.0.0
+    container_name: app-customer
+    restart: always
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/bd_customer
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=gage2505
+    ports:
+      - "8082:8082"
+    networks:
+      - mi_red_compartida
+
+networks:
+  mi_red_compartida:
+    external: true
+
