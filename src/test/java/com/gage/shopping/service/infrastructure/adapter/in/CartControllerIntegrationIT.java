@@ -22,7 +22,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 })
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient
-class CartControllerIntegrationTest extends ShoppingAbstractTest {
+class CartControllerIntegrationIT extends ShoppingAbstractTest {
 
     @Autowired
     private WebTestClient webTestClient;
