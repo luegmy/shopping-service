@@ -8,7 +8,7 @@ import java.time.Duration;
 
 @Getter
 @Setter
-@ConfigurationProperties(prefix = "webclient")
+@ConfigurationProperties(prefix = "webclient.products")
 public class WebClientProperties {
 
     private String baseUrl;

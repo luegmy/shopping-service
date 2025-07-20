@@ -1,26 +1,24 @@
 package com.gage.shopping.service.infrastructure.adapter.in.rest.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import lombok.*;
+import lombok.Builder;
 
 import java.util.Map;
 
-@Getter
-@Setter
+
 @Builder
-@AllArgsConstructor
-@NoArgsConstructor
-public class Notification {
+public record Notification(
 
-    private String code;
-    private String message;
-    private String description;
-    private String action;
-    @JsonIgnore
-    private Map<String,String> metadata;
-    private String uuid;
-    private String timestamp;
-    private String severity;
-    private String category;
-
+        String category,
+        String code,
+        String message,
+        String description,
+        String action,
+        @JsonIgnore
+        Map<String, String> metadata,
+        String uuid,
+        String timestamp,
+        String severity
+) {
 }
+

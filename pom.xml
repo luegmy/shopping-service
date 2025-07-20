@@ -89,6 +89,17 @@
 		</dependency>
 
 		<dependency>
+			<groupId>jakarta.validation</groupId>
+			<artifactId>jakarta.validation-api</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>org.hibernate.validator</groupId>
+			<artifactId>hibernate-validator</artifactId>
+		</dependency>
+
+
+		<dependency>
 			<groupId>com.gage</groupId>
 			<artifactId>shared-library</artifactId>
 			<version>1.0.0</version>
@@ -142,7 +153,7 @@
 				<version>3.2.5</version>
 				<configuration>
 					<includes>
-						<include>**/*Test.java</include> <!-- solo clases que terminan en Test -->
+						<include>**/*Test.java</include>
 					</includes>
 				</configuration>
 			</plugin>

@@ -12,6 +12,7 @@ import java.util.Map;
 @NoArgsConstructor
 public class NotificationDto {
 
+    private String category;
     private String code;
     private String message;
     private String plainMessage;
@@ -21,7 +22,7 @@ public class NotificationDto {
     private String uuid;
     private String timestamp;
     private String severity;
-    private String category;
+
 
     public NotificationDto(NotificationDto notification) {
         this.code = notification.getCode();

@@ -4,6 +4,7 @@ import com.gage.shopping.service.domain.model.Cart;
 import com.gage.shopping.service.application.port.out.CartRepositoryPort;
 import com.gage.shopping.service.infrastructure.adapter.out.persistence.entity.CartEntity;
 import com.gage.shopping.service.infrastructure.adapter.out.persistence.mapper.CartRepositoryMapper;
+import io.lettuce.core.RedisConnectionException;
 import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.data.redis.core.ReactiveValueOperations;
 import org.springframework.stereotype.Repository;
@@ -32,7 +33,8 @@ public class CartRepositoryAdapter implements CartRepositoryPort {
     public Mono<Boolean> saveCart(String userId, Cart cart) {
         String key = getCartKey(userId);
         return valueOps.set(key, cartMapper.toEntity(cart))
-                .flatMap(success -> reactiveRedisTemplate.expire(key, CART_TTL).thenReturn(success));
+                .flatMap(success -> reactiveRedisTemplate.expire(key, CART_TTL).thenReturn(success))
+                .onErrorResume(ex -> Mono.error(new RedisConnectionException(ex.getMessage())));
     }
 
     @Override

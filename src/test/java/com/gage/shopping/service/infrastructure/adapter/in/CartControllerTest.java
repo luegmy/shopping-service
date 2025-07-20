@@ -4,9 +4,10 @@ import com.gage.shopping.service.ShoppingAbstractTest;
 import com.gage.shopping.service.application.service.CartService;
 import com.gage.shopping.service.domain.model.Cart;
 import com.gage.shopping.service.infrastructure.adapter.in.rest.controller.CartController;
+import com.gage.shopping.service.infrastructure.adapter.in.rest.dto.AddItemRequest;
 import com.gage.shopping.service.infrastructure.adapter.in.rest.dto.CartDTO;
 import com.gage.shopping.service.infrastructure.adapter.in.rest.mapper.CartRestMapper;
-import com.gage.shopping.service.infrastructure.util.ErrorUtil;
+import com.gage.shopping.service.infrastructure.adapter.in.rest.controller.CartControllerAdviceUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,7 +23,7 @@ import reactor.core.publisher.Mono;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
 
-@Import(ErrorUtil.class)
+@Import(CartControllerAdviceUtil.class)
 @ExtendWith(SpringExtension.class)
 @WebFluxTest(controllers = CartController.class)
 class CartControllerTest extends ShoppingAbstractTest {
@@ -49,11 +50,13 @@ class CartControllerTest extends ShoppingAbstractTest {
     @Test
     void addItem_shouldReturnCreatedCart() {
 
+        AddItemRequest request=new AddItemRequest("123",2);
         when(cartRestMapper.toCartDto(any())).thenReturn(cartDTO);
         when(cartService.addItem(anyString(), anyString(), anyInt())).thenReturn(Mono.just(cart));
 
         webTestClient.post()
-                .uri("/carts/{userId}/items?productId=123&quantity=2", "1")
+                .uri("/carts/{userId}/items", "1")
+                .bodyValue(request)
                 .exchange()
                 .expectStatus().isCreated()
                 .expectBody()

@@ -20,7 +20,7 @@ public abstract class ShoppingAbstractTest {
 		return mapper.readValue(getJsonFromPath(pathJson), tclass);
 	}
 
-	private String getJsonFromPath(String pathJson) throws Exception {
+	public String getJsonFromPath(String pathJson) throws Exception {
 
 		InputStream inputStream = getClass().getClassLoader().getResourceAsStream(pathJson);
 

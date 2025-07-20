@@ -2,6 +2,9 @@ spring:
   application:
     name: shopping-service
 
+  jackson:
+    default-property-inclusion: non_null
+
   kafka:
     bootstrap-servers: localhost:9092
 
@@ -23,11 +26,11 @@ spring:
 
 webclient:
   products:
-    baseUrl: {API_BASEURL}
-    connectionTimeout: {API_CONNECTION_TIMEOUT}
-    responseTimeout: {API_RESPONSE_TIMEOUT}
-    readTimeout: {API_READ_TIMEOUT}
-    writeTimeout: {API_WRITE_TIMEOUT}
+    baseUrl: ${API_BASEURL}
+    connectionTimeout: ${API_CONNECTION_TIMEOUT}
+    responseTimeout: ${API_RESPONSE_TIMEOUT}
+    readTimeout: ${API_READ_TIMEOUT}
+    writeTimeout: ${API_WRITE_TIMEOUT}
 
 resilience4j:
   circuitbreaker:

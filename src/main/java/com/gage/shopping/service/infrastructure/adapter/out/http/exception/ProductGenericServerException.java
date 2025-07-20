@@ -7,18 +7,18 @@ import org.springframework.http.HttpStatus;
 import java.io.Serializable;
 
 @Getter
-public class ProductServiceException extends RuntimeException implements Serializable {
+public class ProductGenericServerException extends RuntimeException implements Serializable {
 
     private final HttpStatus status;
     private final transient NotificationDto notification;
 
-    public ProductServiceException(String message, HttpStatus status) {
+    public ProductGenericServerException(String message) {
         super(message);
-        this.status = status;
+        this.status = null;
         this.notification = null;
     }
 
-    public ProductServiceException(String message, HttpStatus status, NotificationDto notification) {
+    public ProductGenericServerException(String message, HttpStatus status, NotificationDto notification) {
         super(message);
         this.status = status;
         this.notification = new NotificationDto(notification);
