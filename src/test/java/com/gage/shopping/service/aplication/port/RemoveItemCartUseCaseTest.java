@@ -67,7 +67,7 @@ class RemoveItemCartUseCaseTest extends ShoppingAbstractTest {
 
         StepVerifier.create(result)
                 .expectErrorMatches(throwable -> throwable instanceof CartNotFoundException &&
-                        throwable.getMessage().equals("No found carts"))
+                        throwable.getMessage().equals("error.cart.no.found"))
                 .verify();
     }
 

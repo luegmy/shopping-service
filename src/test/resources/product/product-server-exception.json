@@ -1,0 +1,12 @@
+{
+  "notification": {
+    "category": "PRODUCT_GENERIC_ERROR",
+    "code": "E500SP00120250716182903166",
+    "message": "Product generic error.",
+    "plainMessage": "Could not connect to the product service.",
+    "action": "Please try again in a few minutes.",
+    "uuid": "9ae5d9a7-5165-4c01-ad96-e687b735b043",
+    "timestamp": "2025-07-16 18:29:03.166",
+    "severity": "E"
+  }
+}

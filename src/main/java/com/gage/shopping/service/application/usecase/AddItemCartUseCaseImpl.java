@@ -1,14 +1,21 @@
 package com.gage.shopping.service.application.usecase;
 
-import com.gage.shopping.service.domain.model.Cart;
-import com.gage.shopping.service.domain.model.CartItem;
-import com.gage.shopping.service.domain.model.Product;
 import com.gage.shopping.service.application.port.in.AddItemCartUseCase;
 import com.gage.shopping.service.application.port.out.CartRepositoryPort;
 import com.gage.shopping.service.application.port.out.ProductHttpClientPort;
+import com.gage.shopping.service.domain.exception.CartValidationException;
+import com.gage.shopping.service.domain.exception.ProductNotFoundException;
+import com.gage.shopping.service.domain.model.Cart;
+import com.gage.shopping.service.domain.model.CartItem;
+import com.gage.shopping.service.domain.model.Product;
+import com.gage.shopping.service.infrastructure.util.CategoryErrorType;
+import com.gage.shopping.service.infrastructure.util.ErrorMessageUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
+
+import java.util.ArrayList;
+import java.util.List;
 
 
 @Service
@@ -24,7 +31,8 @@ public class AddItemCartUseCaseImpl implements AddItemCartUseCase {
         Mono<Cart> cartMono = getOrCreateCart(userId);
 
         Mono<CartItem> cartItemMono = productHttpClientPort.getProductById(productId)
-                .map(product -> buildCartItem(product, quantity));
+                .map(product -> buildCartItem(product, quantity))
+                .switchIfEmpty(Mono.error(new ProductNotFoundException(CategoryErrorType.CART_PRODUCT_NOT_FOUND)));
 
         return Mono.zip(cartMono, cartItemMono)
                 .flatMap(tuple -> {
@@ -41,4 +49,6 @@ public class AddItemCartUseCaseImpl implements AddItemCartUseCase {
     private CartItem buildCartItem(Product product, int quantity) {
         return new CartItem(product.id(), product.name(), quantity, product.price());
     }
+
+
 }

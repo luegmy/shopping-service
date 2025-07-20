@@ -46,7 +46,7 @@ class ProductHttpClientAdapterTest {
         Product product = new Product("123", "Test Product", BigDecimal.valueOf(25.00));
 
         when(productWebClient.get()).thenReturn(headersUriSpec);
-        when(headersUriSpec.uri("/{id}", productId)).thenReturn(headersSpec);
+        when(headersUriSpec.uri("/products/{id}", productId)).thenReturn(headersSpec);
         when(headersSpec.retrieve()).thenReturn(responseSpec);
         when(responseSpec.onStatus(any(), any())).thenReturn(responseSpec);
         when(responseSpec.bodyToMono(ProductDto.class)).thenReturn(Mono.just(productDto));

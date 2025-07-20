@@ -1,5 +1,7 @@
 package com.gage.shopping.service.domain.model;
 
+import com.gage.shopping.service.infrastructure.util.ErrorMessageUtils;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,8 +20,6 @@ public record Cart(
     }
 
     public Cart addItem(CartItem newItem) {
-
-        validate(newItem);
 
         List<CartItem> updatedItems = getCartItems(newItem);
         return new Cart(cartId, userId, updatedItems, calculateTotal(updatedItems));
@@ -40,15 +40,6 @@ public record Cart(
                         : item)
                 .toList();
         return new Cart(cartId, userId, newItems, calculateTotal(newItems));
-    }
-
-    private void validate(CartItem item) {
-        check(item.quantity() > 0, "La cantidad debe ser mayor a 0");
-        check(item.productId() != null && !item.productId().isBlank(), "El ID del producto no puede estar vacío.");
-    }
-
-    private void check(boolean condition, String message) {
-        if (!condition) throw new IllegalArgumentException(message);
     }
 
     private List<CartItem> getCartItems(CartItem newItem) {

@@ -51,7 +51,7 @@ class CheckoutCartUseCaseImplTest extends ShoppingAbstractTest {
 
         StepVerifier.create(checkoutCartUseCase.checkoutCart("user001", new Cart("")))
                 .expectErrorMatches(throwable -> throwable instanceof CartItemNotEmptyException &&
-                        throwable.getMessage().equals("the cart cannot be empty."))
+                        throwable.getMessage().equals("error.cart.item.no.empty"))
                 .verify();
     }
 

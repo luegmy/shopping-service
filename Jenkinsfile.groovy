@@ -10,59 +10,52 @@ pipeline {
 
     stages {
 
-        stage('Detectar tipo de build y rama') {
+        stage('🧹 Limpiar workspace') {
+            steps {
+                deleteDir()
+            }
+        }
+
+        stage('🔍 Detectar rama y commit') {
             steps {
                 checkout scm
                 script {
-                    // Detectar nombre de rama manualmente
-                    def branchName = sh(
-                    script: "git branch -r --contains HEAD | grep origin | grep -v HEAD | head -n 1 | sed 's|origin/||' | tr -d ' '" ,
-                    returnStdout: true
-                    ).trim()
-                    env.BRANCH_NAME = branchName
-
-                    if (env.CHANGE_ID) {
-                        echo "🔁 Pull Request desde ${env.CHANGE_BRANCH} hacia ${env.CHANGE_TARGET}"
-                    } else {
-                        echo "✅ Push o merge directo a ${env.BRANCH_NAME}"
-                    }
-
-                    echo "🌿 Rama detectada: ${env.BRANCH_NAME}"
+                    env.BRANCH_NAME = sh(script: "git rev-parse --abbrev-ref HEAD", returnStdout: true).trim()
+                    env.COMMIT_HASH = sh(script: "git rev-parse --short HEAD", returnStdout: true).trim()
+                    echo "🌿 Rama: ${env.BRANCH_NAME}"
+                    echo "🔖 Commit Hash: ${env.COMMIT_HASH}"
                 }
             }
         }
 
-        stage('Compilar la aplicación') {
+        stage('🔨 Compilar aplicación') {
             steps {
                 withCredentials([usernamePassword(credentialsId: NEXUS_CREDENTIALS, usernameVariable: 'NEXUS_USER', passwordVariable: 'NEXUS_PASS')]) {
                     configFileProvider([configFile(fileId: 'nexus-settings', variable: 'MAVEN_SETTINGS')]) {
-                        script {
-                            echo "Construyendo con la configuración de Maven: ${MAVEN_SETTINGS}"
-                            sh "mvn clean package -s ${MAVEN_SETTINGS}"
-                        }
+                        sh "mvn clean package -s ${MAVEN_SETTINGS}"
                     }
                 }
             }
         }
 
-        stage('Construir imagen Docker') {
+        stage('🐳 Construir imagen Docker') {
             steps {
                 script {
-                    def dynamicTag = env.CHANGE_ID ? "pr-${env.CHANGE_ID}" : "${env.BRANCH_NAME}-${env.BUILD_NUMBER}"
-                    env.DYNAMIC_TAG = dynamicTag
+                    def tag = env.COMMIT_HASH
+                    env.DYNAMIC_TAG = tag
 
-                    echo "🚧 Construyendo imagen: ${IMAGE_NAME}:${dynamicTag}"
-                    sh "docker build -t ${IMAGE_NAME}:${dynamicTag} ."
+                    echo "🚧 Construyendo imagen: ${IMAGE_NAME}:${tag}"
+                    sh "docker build -t ${IMAGE_NAME}:${tag} ."
 
-                    if (!env.CHANGE_ID && env.BRANCH_NAME == "main") {
-                        sh "docker tag ${IMAGE_NAME}:${dynamicTag} ${IMAGE_NAME}:${VERSION}"
-                        sh "docker tag ${IMAGE_NAME}:${dynamicTag} ${IMAGE_NAME}:latest"
+                    if (env.BRANCH_NAME == "main" && !env.CHANGE_ID) {
+                        sh "docker tag ${IMAGE_NAME}:${tag} ${IMAGE_NAME}:${VERSION}"
+                        sh "docker tag ${IMAGE_NAME}:${tag} ${IMAGE_NAME}:latest"
                     }
                 }
             }
         }
 
-        stage('🔁🔁Push a Docker Hub (solo en main)') {
+        stage('📤 Push a Docker Hub') {
             when {
                 allOf {
                     expression { !env.CHANGE_ID }
@@ -75,6 +68,7 @@ pipeline {
                         echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
                         docker push ${IMAGE_NAME}:${DYNAMIC_TAG}
                         docker push ${IMAGE_NAME}:${VERSION}
+                        docker push ${IMAGE_NAME}:latest
                     """
                 }
             }
@@ -83,10 +77,10 @@ pipeline {
 
     post {
         success {
-            echo '✅ ¡Despliegue exitoso!'
+            echo '✅ ¡Pipeline ejecutado con éxito!'
         }
         failure {
-            echo '❌ ¡Despliegue fallido!'
+            echo '❌ Falló el pipeline.'
         }
     }
 }
